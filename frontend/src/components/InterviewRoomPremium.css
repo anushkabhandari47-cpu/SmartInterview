@@ -1,0 +1,36 @@
+/* Premium AI Interview Room — SmartInterview Earthy Pastel Palette */
+
+@keyframes roomEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.interview-room-enter {
+  animation: roomEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.interview-wave-bar {
+  width: 3px;
+  border-radius: 9999px;
+  background: #B8D8C2;
+  animation: waveBar 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interview-room-enter,
+  .interview-wave-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+}

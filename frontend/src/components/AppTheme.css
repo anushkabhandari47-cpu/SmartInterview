@@ -1,0 +1,77 @@
+/* Stronger, richer earthy pastel palette scoped to eligible app pages */
+
+.app-rich-theme {
+  color: #35483D;
+  background-color: #E2E9DC;
+}
+
+.app-rich-theme h1,
+.app-rich-theme h2,
+.app-rich-theme h3 {
+  color: #35483D;
+}
+
+.app-rich-theme .bg-white {
+  background-color: #F8FAF5;
+  border-color: rgba(53, 72, 61, 0.25);
+}
+
+.app-rich-theme .bg-slate-50 {
+  background-color: #D5E0D0;
+}
+
+.app-rich-theme .bg-sky-50 {
+  background-color: #D1C6E4;
+}
+
+.app-rich-theme .bg-emerald-50 {
+  background-color: #8FB99C;
+}
+
+.app-rich-theme .bg-amber-50 {
+  background-color: #CDB8A3;
+}
+
+.app-rich-theme .bg-indigo-50 {
+  background-color: #A99BCB;
+  color: #F8FAF5;
+}
+
+.app-rich-theme .grid > div {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-rich-theme .grid > div:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -12px rgba(53, 72, 61, 0.24);
+}
+
+/* Smooth progress bar & chart fill animation on Mastery & Admin */
+@keyframes barFillIn {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.app-rich-theme [role="progressbar"],
+.app-rich-theme .h-2 > div,
+.app-rich-theme .h-2\.5 > div,
+.app-rich-theme .h-3 > div {
+  transform-origin: left center;
+  animation: barFillIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-rich-theme .grid > div,
+  .app-rich-theme [role="progressbar"],
+  .app-rich-theme .h-2 > div,
+  .app-rich-theme .h-2\.5 > div,
+  .app-rich-theme .h-3 > div {
+    animation: none !important;
+    transition: none !important;
+  }
+}

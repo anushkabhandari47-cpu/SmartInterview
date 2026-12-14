@@ -1,0 +1,63 @@
+venv/
+.venv-smartinterview/
+__pycache__/
+*.pyc
+*.db
+.env
+.secret_key
+.pytest_cache/
+.vscode/
+*.log
+kb_excluded/
+data/resumes/
+
+# Local secrets and environment files
+.env*
+!.env.example
+
+# Python environments and caches
+venv/
+venv_backup*/
+.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend dependencies and builds
+frontend/node_modules/
+frontend/dist/
+
+# Local databases, logs and private data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.secret_key
+data/resumes/
+kb_excluded/
+
+# Local backups
+OTP_SAFETY_BACKUP/
+
+# Private candidate and evaluation data
+data/resumes/
+data/eval/
+data/faiss_indexes/
+
+# Uploaded knowledge documents (keep local unless cleared for publication)
+knowledge_base/
+
+# Python test caches
+tests/__pycache__/
+**/__pycache__/
+
+# Temporary files
+tmp_verify.ipynb
+fix_tests.py
+fix_tests2.py
+update_app.js
+
+# Temporary runtime validation files
+frontend/.tsupgrader/

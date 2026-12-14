@@ -1,0 +1,538 @@
+/* OTP Verification v3 — SmartInterview Earthy Pastel Palette
+   Uses existing theme tokens:
+   --ivory: #F5F5EF | --sage-soft: #E4EBDD | --sage: #A8B99F
+   --lavender: #B9AED6 | --beige: #D9C7B7 | --deep-sage: #35443B | --sage-dark: #66785F
+*/
+
+@keyframes otpCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes otpBoxEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes otpDigitPop {
+  0% { transform: scale(0.82); opacity: 0.65; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes otpFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(calc(var(--rot, 0deg) + 6deg));
+  }
+}
+
+@keyframes otpFloatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(8px, 12px, 0) rotate(calc(var(--rot, 0deg) - 5deg));
+  }
+}
+
+@keyframes otpPulseGlow {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes otpRingDraw {
+  0% {
+    stroke-dashoffset: 251.2;
+    opacity: 0.3;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes otpCheckDraw {
+  0% {
+    stroke-dashoffset: 48;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes otpSuccessPop {
+  0% { opacity: 0; transform: scale(0.88); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Full-screen atmospheric background */
+.otp-v3-screen {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 14% 24%, rgba(185, 174, 214, 0.42) 0%, transparent 46%),
+    radial-gradient(circle at 86% 32%, rgba(184, 216, 194, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 52% 92%, rgba(168, 185, 159, 0.28) 0%, transparent 52%),
+    linear-gradient(160deg, #2B3931 0%, #35443B 48%, #26332B 100%);
+  color: #F5F5EF;
+  animation: otpCardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Floating decorative shapes */
+.otp-v3-shape {
+  position: absolute;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.otp-v3-shape-sq-tl {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.15rem;
+  top: 15%;
+  left: 11%;
+  --rot: -18deg;
+  background: linear-gradient(135deg, rgba(185, 174, 214, 0.28), rgba(245, 245, 239, 0.08));
+  border: 1px solid rgba(185, 174, 214, 0.32);
+  box-shadow: 0 18px 40px rgba(24, 34, 28, 0.35);
+  animation: otpFloatSlow 9s ease-in-out infinite;
+}
+
+.otp-v3-shape-circle-mr {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  top: 29%;
+  right: 13%;
+  background: radial-gradient(circle at 30% 30%, rgba(184, 216, 194, 0.35), rgba(168, 185, 159, 0.12));
+  border: 1px solid rgba(184, 216, 194, 0.3);
+  box-shadow: 0 12px 28px rgba(24, 34, 28, 0.28);
+  animation: otpFloatReverse 11s ease-in-out infinite;
+}
+
+.otp-v3-shape-sq-br {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 1.4rem;
+  bottom: 14%;
+  right: 15%;
+  --rot: 14deg;
+  background: linear-gradient(145deg, rgba(217, 199, 183, 0.22), rgba(168, 185, 159, 0.12));
+  border: 1px solid rgba(217, 199, 183, 0.28);
+  box-shadow: 0 20px 44px rgba(20, 29, 24, 0.4);
+  animation: otpFloatSlow 12s ease-in-out infinite;
+  animation-delay: -3s;
+}
+
+.otp-v3-shape-dot-r {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  top: 48%;
+  right: 7%;
+  background: rgba(184, 216, 194, 0.25);
+  border: 2px solid rgba(184, 216, 194, 0.65);
+  box-shadow: 0 0 18px rgba(184, 216, 194, 0.55);
+  animation: otpPulseGlow 4.5s ease-in-out infinite;
+}
+
+/* Top metadata header */
+.otp-v3-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.72rem;
+  color: rgba(245, 245, 239, 0.72);
+}
+
+.otp-v3-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.otp-v3-dots span {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 9999px;
+}
+
+.otp-v3-badge {
+  padding: 0.18rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(184, 216, 194, 0.14);
+  border: 1px solid rgba(184, 216, 194, 0.28);
+  color: #B8D8C2;
+}
+
+.otp-v3-kicker {
+  font-size: 0.65rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 239, 0.52);
+  margin-bottom: 0.35rem;
+}
+
+.otp-v3-title {
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #F5F5EF 20%, #E4EBDD 65%, #B8D8C2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.otp-v3-title-v3 {
+  font-size: 0.62em;
+  font-weight: 700;
+  color: #B9AED6;
+  -webkit-text-fill-color: #B9AED6;
+  margin-left: 0.25rem;
+}
+
+/* Main glassmorphism card */
+.otp-v3-card {
+  position: relative;
+  width: 100%;
+  max-width: 27rem;
+  min-height: 23.5rem;
+  border-radius: 1.75rem;
+  padding: 2rem 1.75rem 1.75rem;
+  background: linear-gradient(165deg, rgba(64, 84, 72, 0.56) 0%, rgba(43, 57, 49, 0.72) 100%);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border: 1px solid rgba(245, 245, 239, 0.16);
+  box-shadow:
+    inset 0 1px 1px rgba(245, 245, 239, 0.22),
+    inset 0 -16px 32px rgba(22, 30, 25, 0.32),
+    0 24px 60px -12px rgba(18, 26, 21, 0.62),
+    0 0 42px -8px rgba(184, 216, 194, 0.16);
+  animation: otpCardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: box-shadow 0.45s ease, border-color 0.45s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.otp-v3-card.is-error {
+  border-color: rgba(244, 114, 128, 0.45);
+  box-shadow:
+    inset 0 1px 1px rgba(245, 245, 239, 0.18),
+    0 24px 60px -12px rgba(18, 26, 21, 0.62),
+    0 0 48px -6px rgba(244, 114, 128, 0.28);
+}
+
+.otp-v3-card.is-success {
+  border-color: rgba(184, 216, 194, 0.48);
+  box-shadow:
+    inset 0 1px 1px rgba(245, 245, 239, 0.22),
+    0 24px 60px -12px rgba(18, 26, 21, 0.62),
+    0 0 52px -6px rgba(184, 216, 194, 0.35);
+}
+
+.otp-v3-card-notch {
+  width: 2.5rem;
+  height: 0.22rem;
+  border-radius: 9999px;
+  background: rgba(245, 245, 239, 0.22);
+  margin-bottom: 1.35rem;
+}
+
+/* Six OTP input boxes & states */
+.otp-v3-inputs-stage {
+  position: relative;
+  width: 100%;
+  min-height: 6.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.otp-v3-inputs-stage.is-error {
+  min-height: 11.5rem;
+}
+
+.otp-v3-inputs-row {
+  position: relative;
+  width: 100%;
+  height: 3.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55rem;
+  transition: height 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.otp-v3-inputs-row.is-error {
+  height: 11.25rem;
+}
+
+.otp-v3-inputs-row.is-success {
+  height: 11.25rem;
+}
+
+.otp-v3-inputs-row.is-loading {
+  height: 6.2rem;
+}
+
+.otp-digit-box {
+  width: 2.9rem;
+  height: 3.35rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid rgba(102, 120, 95, 0.42);
+  background: rgba(245, 245, 239, 0.88);
+  box-shadow: inset 0 2px 5px rgba(53, 68, 59, 0.12);
+  color: #35443B;
+  caret-color: #35443B;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  outline: none;
+  opacity: 1;
+  will-change: transform;
+  transition:
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.otp-digit-box:focus {
+  border-color: #66785F;
+  background: #F5F5EF;
+  box-shadow:
+    0 0 0 3px rgba(184, 216, 194, 0.55),
+    0 0 18px rgba(184, 216, 194, 0.45);
+  transform: translateY(-2px) scale(1.04);
+}
+
+.otp-digit-box.is-filled {
+  opacity: 1;
+  border-color: #66785F;
+  background: #E4EBDD;
+  color: #35443B;
+}
+
+/* State B: Invalid OTP -> Radial / Hexagonal formation around centre */
+.otp-v3-inputs-row.is-error .otp-digit-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-left: -1.45rem;
+  margin-top: -1.675rem;
+  border-color: rgba(248, 113, 113, 0.78);
+  background: rgba(248, 113, 113, 0.14);
+  color: #FECACA;
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.35);
+  transform:
+    rotate(calc(var(--otp-i, 0) * 60deg - 90deg))
+    translate(4.1rem)
+    rotate(calc(-1 * (var(--otp-i, 0) * 60deg - 90deg)));
+  transition-delay: calc(var(--otp-i, 0) * 28ms);
+}
+
+/* Stage 1 & 2 Success: Radial formation with mint/sage glow */
+.otp-v3-inputs-row.is-success .otp-digit-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-left: -1.45rem;
+  margin-top: -1.675rem;
+  border-color: #B8D8C2;
+  background: rgba(184, 216, 194, 0.28);
+  color: #F5F5EF;
+  box-shadow: 0 0 22px rgba(184, 216, 194, 0.55);
+  transform:
+    rotate(calc(var(--otp-i, 0) * 60deg - 90deg))
+    translate(4.1rem)
+    rotate(calc(-1 * (var(--otp-i, 0) * 60deg - 90deg)));
+  transition-delay: calc(var(--otp-i, 0) * 28ms);
+}
+
+/* State C: Verification in progress -> Staggered diagonal descending sequence */
+.otp-v3-inputs-row.is-loading .otp-digit-box {
+  border-color: rgba(184, 216, 194, 0.65);
+  background: rgba(228, 235, 221, 0.92);
+  transform: translate(
+    calc((var(--otp-i, 0) - 2.5) * 2px),
+    calc((var(--otp-i, 0) - 2.5) * 8px)
+  ) scale(0.95);
+  transition-delay: calc(var(--otp-i, 0) * 40ms);
+}
+
+.otp-v3-center-dot {
+  position: absolute;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: otpPulseGlow 1.4s ease-in-out infinite;
+}
+
+.otp-v3-center-dot.is-error {
+  background: #FCA5A5;
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.85);
+}
+
+.otp-v3-center-dot.is-loading {
+  background: #B8D8C2;
+  box-shadow: 0 0 18px rgba(184, 216, 194, 0.85);
+}
+
+/* Email notification strip */
+.otp-v3-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9999px;
+  background: rgba(24, 34, 28, 0.42);
+  border: 1px solid rgba(245, 245, 239, 0.12);
+  box-shadow: inset 0 2px 6px rgba(14, 20, 16, 0.35);
+}
+
+.otp-v3-strip-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(185, 174, 214, 0.22);
+  color: #E4EBDD;
+  flex-shrink: 0;
+}
+
+.otp-v3-strip-pill {
+  padding: 0.25rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #F5F5EF;
+  color: #35443B;
+  flex-shrink: 0;
+}
+
+/* State D: Success circular progress ring + checkmark */
+.otp-v3-success-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 0 1rem;
+  animation: otpSuccessPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.otp-v3-ring-svg {
+  width: 5.5rem;
+  height: 5.5rem;
+  filter: drop-shadow(0 0 16px rgba(184, 216, 194, 0.45));
+}
+
+.otp-v3-ring-circle {
+  fill: none;
+  stroke: #B8D8C2;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 251.2;
+  stroke-dashoffset: 251.2;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  animation: otpRingDraw 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.otp-v3-check-path {
+  fill: none;
+  stroke: #E4EBDD;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: otpCheckDraw 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.7s forwards;
+}
+
+.otp-verify-btn {
+  background: linear-gradient(135deg, #66785F 0%, #405448 100%);
+  color: #F5F5EF;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.otp-verify-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(184, 216, 194, 0.35);
+}
+
+@media (max-width: 480px) {
+  .otp-digit-box {
+    width: 2.45rem;
+    height: 2.95rem;
+    font-size: 1.15rem;
+  }
+  .otp-v3-shape-sq-tl,
+  .otp-v3-shape-sq-br {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-v3-card,
+  .otp-v3-shape,
+  .otp-digit-box,
+  .otp-v3-center-dot,
+  .otp-v3-ring-circle,
+  .otp-v3-check-path,
+  .otp-v3-success-wrap {
+    animation: none !important;
+    transition: none !important;
+  }
+  .otp-digit-box {
+    opacity: 1;
+  }
+  .otp-v3-ring-circle,
+  .otp-v3-check-path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}

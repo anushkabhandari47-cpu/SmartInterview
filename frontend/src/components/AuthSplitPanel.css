@@ -1,0 +1,224 @@
+/* Strictly Sequenced 3-Stage Diagonal Split-Panel Login / Register Animation */
+
+.auth-split-container {
+  position: relative;
+  overflow: hidden;
+  background-color: #F8FAF5;
+  border: 1px solid rgba(145, 173, 137, 0.35);
+  box-shadow: 0 24px 60px -15px rgba(64, 84, 72, 0.22);
+}
+
+/* Entrance animation for the whole auth card */
+@keyframes authCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-split-enter {
+  animation: authCardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* =========================================================
+   STAGE 1 (0ms - 300ms): Outgoing form & welcome text exit
+   STAGE 2 (320ms - 1220ms): Diagonal line rotates
+   STAGE 3 (1240ms - 1740ms): Incoming form & welcome text enter
+   ========================================================= */
+
+.auth-form-panel {
+  transition: opacity 0.3s ease;
+  will-change: opacity;
+}
+
+/* Login form visibility */
+.auth-form-login {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 1.75s;
+}
+
+.auth-split-container.is-register .auth-form-login {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+/* Register form visibility */
+.auth-form-register {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+.auth-split-container.is-register .auth-form-register {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 1.75s;
+}
+
+/* Staggered form children */
+.auth-form-panel .auth-stagger {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+/* Login form children: Stage 3 enter (when not is-register), Stage 1 exit (when is-register) */
+.auth-form-login .auth-stagger {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.auth-form-login .auth-stagger-1 { transition-delay: 1.75s; }
+.auth-form-login .auth-stagger-2 { transition-delay: 1.81s; }
+.auth-form-login .auth-stagger-3 { transition-delay: 1.87s; }
+.auth-form-login .auth-stagger-4 { transition-delay: 1.93s; }
+.auth-form-login .auth-stagger-5 { transition-delay: 1.99s; }
+
+.auth-split-container.is-register .auth-form-login .auth-stagger {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0);
+  transition-duration: 0.28s;
+  transition-delay: 0s;
+}
+
+/* Register form children: Stage 1 exit (when not is-register), Stage 3 enter (when is-register) */
+.auth-form-register .auth-stagger {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+  transition-duration: 0.28s;
+  transition-delay: 0s;
+}
+
+.auth-split-container.is-register .auth-form-register .auth-stagger {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-duration: 0.45s;
+}
+.auth-split-container.is-register .auth-form-register .auth-stagger-1 { transition-delay: 1.75s; }
+.auth-split-container.is-register .auth-form-register .auth-stagger-2 { transition-delay: 1.81s; }
+.auth-split-container.is-register .auth-form-register .auth-stagger-3 { transition-delay: 1.87s; }
+.auth-split-container.is-register .auth-form-register .auth-stagger-4 { transition-delay: 1.93s; }
+.auth-split-container.is-register .auth-form-register .auth-stagger-5 { transition-delay: 1.99s; }
+.auth-split-container.is-register .auth-form-register .auth-stagger-6 { transition-delay: 2.05s; }
+
+/* STAGE 2 (320ms - 1220ms): Real anticlockwise rotation around center pivot */
+@media (min-width: 768px) {
+  .auth-welcome-panel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    z-index: 20;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .auth-rotating-bg {
+    position: absolute;
+    width: 220%;
+    height: 220%;
+    top: -60%;
+    left: 50%;
+    transform-origin: 0% 50%;
+    background: linear-gradient(135deg, #405448 0%, #405448 55%, #91AD89 100%);
+    box-shadow: 0 0 40px rgba(64, 84, 72, 0.28);
+    /* Login: '\' orientation (upper-left to lower-right) covering right half */
+    transform: rotate(-18deg);
+    transition: transform 1.4s cubic-bezier(0.76, 0, 0.24, 1) 0.3s;
+    will-change: transform;
+  }
+
+  .auth-split-container.is-register .auth-rotating-bg {
+    /* Register: anticlockwise through -90deg (horizontal) to -162deg ('/') covering left half */
+    transform: rotate(-162deg);
+  }
+}
+
+/* Welcome text layers: Stage 1 exit (0ms - 300ms) & Stage 3 enter (1240ms - 1740ms) */
+.auth-welcome-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2.5rem;
+  will-change: transform, opacity;
+}
+
+.auth-welcome-login {
+  right: 0;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.75s,
+    opacity 0.5s ease 1.75s;
+}
+
+.auth-split-container.is-register .auth-welcome-login {
+  opacity: 0;
+  transform: translate3d(48px, -16px, 0);
+  pointer-events: none;
+  transition: transform 0.3s ease 0s, opacity 0.28s ease 0s;
+}
+
+.auth-welcome-register {
+  left: 0;
+  opacity: 0;
+  transform: translate3d(-48px, 16px, 0);
+  pointer-events: none;
+  transition: transform 0.3s ease 0s, opacity 0.28s ease 0s;
+}
+
+.auth-split-container.is-register .auth-welcome-register {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.75s,
+    opacity 0.5s ease 1.75s;
+}
+
+/* Polished input & button interactions */
+.auth-input {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.auth-input:focus {
+  border-color: #91AD89;
+  box-shadow: 0 0 0 3px rgba(145, 173, 137, 0.25);
+}
+
+.auth-submit-btn {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    box-shadow 0.28s ease;
+}
+
+.auth-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -8px rgba(64, 84, 72, 0.35);
+}
+
+.auth-submit-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-split-enter,
+  .auth-form-panel,
+  .auth-form-panel .auth-stagger,
+  .auth-welcome-panel,
+  .auth-welcome-layer,
+  .auth-input,
+  .auth-submit-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
