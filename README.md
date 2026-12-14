@@ -1,152 +1,196 @@
-# SmartInterview - Agentic Adaptive Technical Interview System
+# SmartInterview – Agentic Adaptive Technical Interview System
 
-SmartInterview is an AI-powered technical interview system featuring multi-agent workflow orchestration, subject-partitioned RAG knowledge retrieval, adaptive questioning, and rubric-driven answer evaluation.
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688)
+![React](https://img.shields.io/badge/React-18.3-61DAFB)
+![Vite](https://img.shields.io/badge/Vite-5.4-646CFF)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0%2B-red)
+![LangGraph](https://img.shields.io/badge/LangGraph-0.2%2B-purple)
+![FAISS](https://img.shields.io/badge/FAISS-CPU-orange)
 
----
-
-## 🚀 Quick Start (Easiest Method)
-
-Simply double-click the included batch script:
-
-```bash
-start.bat
-```
-
-This will automatically:
-1. Detect and activate the Python virtual environment (`venv`).
-2. Start the **FastAPI Backend** on `http://127.0.0.1:8000`.
-3. Start the **Vite React Frontend** on `http://localhost:5173`.
-4. Open the application directly in your default web browser!
+SmartInterview is an AI-powered technical interview platform featuring multi-agent workflow orchestration, subject-partitioned Retrieval-Augmented Generation (RAG), adaptive questioning, rubric-driven answer evaluation, coding interview execution, and learner mastery tracking.
 
 ---
 
-## 💻 Manual Running
+## Table of Contents
 
-If you prefer running services manually via terminal:
+- [Project Overview](#project-overview)
+- [Problem Statement & Proposed Solution](#problem-statement--proposed-solution)
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [System Architecture Overview](#system-architecture-overview)
+- [AI & RAG Pipeline](#ai--rag-pipeline)
+- [Adaptive Interview Workflow](#adaptive-interview-workflow)
+- [Quick Start (Windows)](#quick-start-windows)
+- [Environment Configuration](#environment-configuration)
+- [URLs & Integrated Mode](#urls--integrated-mode)
+- [Database & Testing](#database--testing)
+- [Security Considerations](#security-considerations)
+- [Known Limitations & Future Enhancements](#known-limitations--future-enhancements)
+- [Documentation Index](#documentation-index)
 
-### 1. Start the Backend
+---
 
-Open a terminal in the project root:
+## Project Overview
 
-```powershell
-.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+SmartInterview simulates realistic technical interviews across core Computer Science subjects (such as DBMS, OS, CN, OOPS, DSA, DAA, and System Design) and candidate resumes. Rather than relying on static question banks or external generative LLM APIs by default, SmartInterview uses a deterministic, rubric-driven **6-agent LangGraph orchestration** paired with **subject-isolated FAISS vector indices** and **pretrained `all-MiniLM-L6-v2` (384-dimensional) embeddings**.
+
+---
+
+## Problem Statement & Proposed Solution
+
+- **Problem**: Traditional mock interview platforms often ask static, non-adaptive questions, lack domain-grounded reference answers, provide opaque scoring, and require expensive external LLM APIs.
+- **Proposed Solution**: SmartInterview combines:
+  1. **Subject-Partitioned RAG**: Each subject maintains its own FAISS `IndexFlatIP` index built from syllabus PDFs, DOCX, TXT, and Markdown documents (with optional Tesseract OCR for scanned PDFs).
+  2. **6-Agent Adaptive Orchestration**: LangGraph coordinates Profile, Knowledge, Question, Evaluation, Learner, and Adaptive Orchestrator agents.
+  3. **Multi-Modal Interview Room**: Supports **Text**, **Voice** (Web Speech API + female browser TTS), and **Webcam** (PiP preview) modes, plus an integrated **Coding Interview** environment.
+
+---
+
+## Key Features
+
+- **Conversational Technical Interviews**: Warm-up introduction turn followed by adaptive technical questions with source evidence references.
+- **Multi-Modal Interaction**: Text editor, browser SpeechRecognition + SpeechSynthesis (female English voice), and optional candidate webcam PiP.
+- **Coding Interview Workspace**: CodeMirror editor supporting Python, Java, and JavaScript with sandboxed execution (`python` via Docker when available, `javac`/`java` locally).
+- **Transparent Rubric Evaluation**: Semantic similarity scoring, concept coverage, misconception detection, and benchmark reference answers.
+- **5-Consecutive-Wrong-Answer Rule**: Prompts the candidate to continue practice or conclude the interview after 5 consecutive weak technical answers.
+- **Learner Mastery & Recommendations**: Tracks per-topic mastery (`LearnerMastery`) and generates post-interview study recommendations and downloadable PDF reports (`reportlab`).
+- **Admin & RBAC**: Role-based access control (`candidate`, `admin`), syllabus document upload/rebuild, and weak-topic analytics.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.0+, SQLite |
+| **Agent Orchestration** | LangGraph (`StateGraph`) |
+| **RAG & Embeddings** | `sentence-transformers` (`all-MiniLM-L6-v2`, 384-dim, CPU), `faiss-cpu` (`IndexFlatIP`), `pymupdf`, `python-docx`, optional Tesseract OCR |
+| **Auth & Security** | `bcrypt` (12 rounds), `pyjwt` (HS256), OTP email verification via SMTP |
+| **Frontend** | React 18.3, Vite 5.4, Tailwind CSS 3.4, Lucide React, CodeMirror |
+| **Testing** | `pytest` (backend), `node --test` (frontend voice/media/state) |
+
+---
+
+## System Architecture Overview
+
+```mermaid
+flowchart LR
+    UI["React + Vite Frontend\n(localhost:5173)"] -->|REST / JSON + JWT| API["FastAPI Backend\n(127.0.0.1:8000)"]
+    API --> Routers["Routers\n(auth, interview, coding, rag, admin, ...)"]
+    Routers --> Agents["LangGraph 6-Agent Workflow"]
+    Routers --> Services["Domain Services\n(evaluation, adaptive, code_exec, email)"]
+    Agents --> RAG["Subject-Isolated FAISS + all-MiniLM-L6-v2"]
+    Services --> DB[("SQLite Database\n(smartinterview.db)")]
+    RAG --> KB["knowledge_base/ & data/faiss_indices/"]
 ```
 
-Or double-click:
-```bash
-run_backend.bat
-```
+---
 
-- **Backend API**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **Interactive Swagger Docs**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- **Alternative ReDoc**: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+## AI & RAG Pipeline
 
-### 2. Start the Frontend
+1. **Ingestion & Chunking**: Documents (`.pdf`, `.docx`, `.txt`, `.md`) are extracted (with Tesseract OCR fallback for scanned PDFs) and split into overlapping chunks (`app/rag/chunker.py`).
+2. **Embedding**: Chunks are embedded locally on CPU using the pretrained **`all-MiniLM-L6-v2`** model (384-dimensional L2-normalized float32 vectors). *The model is used pretrained, not fine-tuned.*
+3. **Subject-Isolated Indexing**: Vectors are stored per subject in FAISS `IndexFlatIP` indices for exact cosine similarity search.
+4. **Evidence-Grounded Retrieval**: Questions and reference answers are grounded in retrieved chunks above `RAG_MIN_RELEVANCE_SCORE` (default `0.20`). External LLMs (`LLM_PROVIDER`) are optional and **not** required by default.
 
-Open another terminal in the `frontend` folder:
+---
 
+## Adaptive Interview Workflow
+
+1. **Profile Agent** loads candidate profile, resume analysis, and baseline directives.
+2. **Knowledge Agent** retrieves subject-isolated RAG chunks.
+3. **Question Agent** formulates an adaptive question (or warm-up intro).
+4. **Evaluation Agent** scores the candidate's answer against the reference snapshot and rubric.
+5. **Learner Agent** updates per-topic mastery scores.
+6. **Adaptive Orchestrator Agent** adjusts difficulty, checks the 5-consecutive-wrong-answer rule, and triggers recommendations upon completion.
+
+---
+
+## Quick Start (Windows)
+
+### Easiest Method
+Double-click `start.bat` in the project root. It launches:
+- **FastAPI Backend** on `http://127.0.0.1:8000`
+- **Vite React Frontend** on `http://localhost:5173`
+- Opens `http://localhost:5173/` in your default browser.
+
+### Manual Terminal Startup
 ```powershell
+# Terminal 1: Backend
+.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app --reload-include main.py
+
+# Terminal 2: Frontend
 cd frontend
 npm run dev
 ```
 
-Or double-click:
-```bash
-run_frontend.bat
-```
-
-- **Frontend Application**: [http://localhost:5173](http://localhost:5173)
+See [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) for full prerequisite and troubleshooting steps.
 
 ---
 
-## 🌐 Integrated Mode (All-in-One)
+## Environment Configuration
 
-The built production frontend is also served directly by the FastAPI backend:
-- Navigate to: **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)** or **[http://127.0.0.1:8000/ui](http://127.0.0.1:8000/ui)**
-- Both frontend and backend work from this single URL!
-
-## Email delivery
-
-Copy `.env.example` to `.env` and replace the example values with the SMTP
-settings provided by your email provider. Configure `SMTP_HOST`, `SMTP_PORT`,
-`SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `SMTP_TLS`; the backend
-loads these values from `.env` at startup. Port 587 uses STARTTLS, while port
-465 uses implicit TLS. Password reset reports an error rather than claiming
-delivery when SMTP is unavailable; account registration still works, with the
-welcome email sent best-effort.
-
-## Scanned PDF OCR
-
-PDF uploads first use PyMuPDF's normal text extraction. Pages that contain scanned
-images and do not have enough selectable text are sent to Tesseract OCR. OCR is
-limited to 100 PDF pages, 40 OCR pages, 25 MiB per upload, 12 million rendered
-pixels per page, 20 seconds per page, and 180 seconds per document. OCR output is
-passed through the same chunking and subject-specific indexing path as other
-documents. Tesseract is optional for text-based PDFs and required only when OCR
-is needed.
-
-On Windows, install Tesseract 5 with WinGet, then run the installer and select
-English language data (`eng.traineddata`):
-
-```powershell
-winget install --id UB-Mannheim.TesseractOCR -e
-tesseract --version
-tesseract --list-langs
-```
-
-The language list must include `eng`. The Tesseract Windows build is distributed
-by [UB Mannheim](https://github.com/UB-Mannheim/tesseract); see the
-[Tesseract Windows installation guide](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md).
-The project does not need an additional Python OCR package.
-
-If the Tesseract installer folder is not on `PATH`, set these variables in the
-PowerShell window used to start the backend (adjust the path if installed
-elsewhere):
-
-```powershell
-$env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"
-$env:TESSDATA_PREFIX = "C:\Program Files\Tesseract-OCR\tessdata"
-.\start.bat
-```
-
-If English data was not selected during setup, install `eng.traineddata` into
-Tesseract's `tessdata` directory. OCR failures, missing language data, oversized
-pages, and timeouts return explicit upload errors; a document is never indexed
-when OCR produces no meaningful text.
+Copy `.env.example` to `.env` and configure as needed:
+- `SECRET_KEY`: JWT signing key (auto-generated to `.secret_key` in dev if omitted).
+- `ACCESS_TOKEN_EXPIRE_MINUTES`: Token lifetime (default `1440`).
+- `DATABASE_URL`: Defaults to `sqlite:///./smartinterview.db`.
+- `RAG_MIN_RELEVANCE_SCORE`: Minimum cosine similarity for retrieved chunks (default `0.20`).
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_TLS`: Required for welcome and password-reset emails.
+- `LLM_PROVIDER`: Defaults to `local` (no external LLM required).
 
 ---
 
-## 📁 Project Architecture
+## URLs & Integrated Mode
 
-- `app/agents/`: Multi-agent orchestration (Adaptive, Evaluation, Knowledge, Learner, Profile, Question).
-- `app/rag/`: Subject-partitioned vector indexing, retrievers, chunking, and embeddings.
-- `app/services/`: Core business logic (auth, evaluation, adaptive interview engine, learner modeling).
-- `app/routers/`: REST API endpoints for authentication, interviews, profiles, RAG, and recommendations.
-- `frontend/`: React + Vite + Tailwind CSS candidate interface.
-- `smartinterview.db`: SQLite database.
+- **Frontend (Vite Dev Server)**: `http://localhost:5173/`
+- **Backend API**: `http://127.0.0.1:8000`
+- **Swagger UI**: `http://127.0.0.1:8000/docs`
+- **ReDoc**: `http://127.0.0.1:8000/redoc`
+- **Integrated Mode (Production Build served by FastAPI)**: `http://127.0.0.1:8000/` or `http://127.0.0.1:8000/ui`
 
-Interview starts reuse the process-wide FAISS index and CPU embedding model.
-WT retrieval excludes project/task guides and ignores index entries whose
-source files are no longer present.
+---
 
-## Coding interview execution
+## Database & Testing
 
-Candidate Python code runs in Docker with no network access, a read-only root
-filesystem, an unprivileged user, and CPU, memory, process, file-size, and time
-limits. Python uses the locally available `python:3.13-slim` image.
+- **Database**: SQLite (`smartinterview.db`) managed via SQLAlchemy 2.0+. See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md).
+- **Backend Tests**: `.\venv\Scripts\python.exe -m pytest`
+- **Frontend Voice/Media/State Tests**: `cd frontend && npm run test:voice`
+- **Frontend Production Build**: `cd frontend && npm run build`
 
-Java submissions compile and run with the local `javac` and `java` commands.
-Install a JDK and add it to `PATH` to enable Java. The runner uses a temporary
-directory, execution timeouts, a capped output stream, and a bounded Java heap.
-Unlike the Python Docker runner, local Java execution is **not a strong sandbox**:
-candidate code can access host resources available to the backend process. Only
-enable Java submissions in a trusted, appropriately restricted environment.
+See [docs/TESTING.md](docs/TESTING.md) for detailed test instructions.
 
-If Docker is unavailable, Python execution returns an execution error. If a
-local Java compiler or runtime is unavailable, Java execution reports which
-command is missing; it never falls back to another language.
+---
 
-During an active interview, browser-reported page visibility or focus changes
-show leave/return notifications only. The application does not block tab
-switching, collect clipboard or activity data, or change answers, scoring, or
-interview completion.
+## Security Considerations
+
+- Passwords hashed with `bcrypt` (12 rounds).
+- Stateless JWT authentication (`HS256`) via `pyjwt`.
+- Document upload size, page count, and extension validation.
+- Sandboxed code execution restrictions. See [docs/SECURITY.md](docs/SECURITY.md).
+
+---
+
+## Known Limitations & Future Enhancements
+
+- Default question generation and evaluation are deterministic/rubric-driven without generative LLM inference unless an optional external LLM is configured.
+- Java/JavaScript code execution in the coding module has local runtime dependencies.
+- See [docs/FUTURE_ENHANCEMENTS.md](docs/FUTURE_ENHANCEMENTS.md) for planned improvements.
+
+---
+
+## Documentation Index
+
+| Document | Description |
+| :--- | :--- |
+| [Project Overview](docs/PROJECT_OVERVIEW.md) | Goals, problem statement, scope, and capabilities |
+| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | High-level architecture, frontend/backend layers, Mermaid diagrams |
+| [Installation Guide](docs/INSTALLATION_GUIDE.md) | Step-by-step Windows PowerShell setup, OCR, and troubleshooting |
+| [User Guide](docs/USER_GUIDE.md) | Walkthrough for candidates and admins |
+| [API Documentation](docs/API_DOCUMENTATION.md) | Complete FastAPI router and endpoint reference |
+| [Database Design](docs/DATABASE_DESIGN.md) | SQLAlchemy models and Entity-Relationship diagram |
+| [AI & RAG Pipeline](docs/AI_AND_RAG_PIPELINE.md) | Chunking, `all-MiniLM-L6-v2`, FAISS indexing, and retrieval |
+| [Adaptive Interview Engine](docs/ADAPTIVE_INTERVIEW_ENGINE.md) | 6-agent LangGraph orchestration, scoring, and mastery updates |
+| [Testing Guide](docs/TESTING.md) | Backend `pytest` and frontend `node --test` instructions |
+| [Security](docs/SECURITY.md) | Auth, JWT, upload validation, and code-execution sandboxing |
+| [Future Enhancements](docs/FUTURE_ENHANCEMENTS.md) | Planned roadmap vs. implemented features |
