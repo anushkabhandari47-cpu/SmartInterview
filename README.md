@@ -7,55 +7,173 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0%2B-red)
 ![LangGraph](https://img.shields.io/badge/LangGraph-0.2%2B-purple)
 ![FAISS](https://img.shields.io/badge/FAISS-CPU-orange)
+![Deployment](https://img.shields.io/badge/Deployment-Live-success)
 
-SmartInterview is an AI-powered technical interview platform featuring multi-agent workflow orchestration, subject-partitioned Retrieval-Augmented Generation (RAG), adaptive questioning, rubric-driven answer evaluation, coding interview execution, and learner mastery tracking.
+**SmartInterview** is an AI-powered, agentic adaptive technical interview platform designed to simulate realistic technical interviews through intelligent question generation, evidence-grounded retrieval, rubric-driven answer evaluation, coding assessments, and personalized learning recommendations.
 
 ---
 
-## Table of Contents
+## 🚀 Live Demo
+
+<pre>
+Frontend Application:
+https://smart-interview-two.vercel.app/
+
+Backend API:
+https://smartinterview-production-dbf3a5f4.up.railway.app/
+
+Swagger API Documentation:
+https://smartinterview-production-dbf3a5f4.up.railway.app/docs
+</pre>
+
+| Component | Platform | URL |
+| :--- | :--- | :--- |
+| Frontend | Vercel | [Open SmartInterview](https://smart-interview-two.vercel.app/) |
+| Backend | Railway | [Backend API](https://smartinterview-production-dbf3a5f4.up.railway.app/) |
+| API Documentation | FastAPI / Swagger | [Swagger UI](https://smartinterview-production-dbf3a5f4.up.railway.app/docs) |
+| API Reference | FastAPI / ReDoc | [ReDoc](https://smartinterview-production-dbf3a5f4.up.railway.app/redoc) |
+
+**Deployment Architecture:** React + Vite frontend hosted on Vercel and FastAPI backend deployed on Railway.
+
+---
+
+## 📑 Table of Contents
 
 - [Project Overview](#project-overview)
-- [Problem Statement & Proposed Solution](#problem-statement--proposed-solution)
+- [Problem Statement and Proposed Solution](#problem-statement-and-proposed-solution)
 - [Key Features](#key-features)
 - [Technology Stack](#technology-stack)
 - [System Architecture Overview](#system-architecture-overview)
-- [AI & RAG Pipeline](#ai--rag-pipeline)
+- [AI and RAG Pipeline](#ai-and-rag-pipeline)
 - [Adaptive Interview Workflow](#adaptive-interview-workflow)
 - [Quick Start (Windows)](#quick-start-windows)
 - [Environment Configuration](#environment-configuration)
-- [URLs & Integrated Mode](#urls--integrated-mode)
-- [Database & Testing](#database--testing)
+- [URLs and Deployment](#urls-and-deployment)
+- [Database and Testing](#database-and-testing)
 - [Security Considerations](#security-considerations)
-- [Known Limitations & Future Enhancements](#known-limitations--future-enhancements)
+- [Known Limitations and Future Enhancements](#known-limitations-and-future-enhancements)
 - [Documentation Index](#documentation-index)
 
 ---
 
 ## Project Overview
 
-SmartInterview simulates realistic technical interviews across core Computer Science subjects (such as DBMS, OS, CN, OOPS, DSA, DAA, and System Design) and candidate resumes. Rather than relying on static question banks or external generative LLM APIs by default, SmartInterview uses a deterministic, rubric-driven **6-agent LangGraph orchestration** paired with **subject-isolated FAISS vector indices** and **pretrained `all-MiniLM-L6-v2` (384-dimensional) embeddings**.
+SmartInterview simulates realistic technical interviews across core Computer Science subjects such as:
+
+- Database Management Systems (DBMS)
+- Operating Systems (OS)
+- Computer Networks (CN)
+- Object-Oriented Programming (OOPS)
+- Data Structures and Algorithms (DSA)
+- Design and Analysis of Algorithms (DAA)
+- System Design
+
+The platform also supports candidate resume-based interview preparation.
+
+Rather than relying exclusively on static question banks or external generative LLM APIs, SmartInterview combines a deterministic, rubric-driven **6-agent LangGraph orchestration workflow** with **subject-isolated FAISS vector indices** and pretrained `all-MiniLM-L6-v2` embeddings.
+
+The system evaluates candidate responses using semantic similarity, concept coverage, reasoning, communication quality, and misconception detection.
 
 ---
 
-## Problem Statement & Proposed Solution
+## Problem Statement and Proposed Solution
 
-- **Problem**: Traditional mock interview platforms often ask static, non-adaptive questions, lack domain-grounded reference answers, provide opaque scoring, and require expensive external LLM APIs.
-- **Proposed Solution**: SmartInterview combines:
-  1. **Subject-Partitioned RAG**: Each subject maintains its own FAISS `IndexFlatIP` index built from syllabus PDFs, DOCX, TXT, and Markdown documents (with optional Tesseract OCR for scanned PDFs).
-  2. **6-Agent Adaptive Orchestration**: LangGraph coordinates Profile, Knowledge, Question, Evaluation, Learner, and Adaptive Orchestrator agents.
-  3. **Multi-Modal Interview Room**: Supports **Text**, **Voice** (Web Speech API + female browser TTS), and **Webcam** (PiP preview) modes, plus an integrated **Coding Interview** environment.
+### Problem
+
+Traditional mock interview platforms often:
+
+- Ask static, non-adaptive questions.
+- Lack domain-grounded reference answers.
+- Provide limited explanations for answer evaluation.
+- Fail to adapt interview difficulty based on candidate performance.
+- Require expensive external LLM APIs for intelligent interactions.
+
+### Proposed Solution
+
+SmartInterview addresses these challenges through:
+
+1. **Subject-Partitioned RAG:** Each subject maintains its own FAISS `IndexFlatIP` index built from syllabus PDFs, DOCX, TXT, and Markdown documents, with optional Tesseract OCR for scanned PDFs.
+
+2. **6-Agent Adaptive Orchestration:** LangGraph coordinates Profile, Knowledge, Question, Evaluation, Learner, and Adaptive Orchestrator agents.
+
+3. **Multi-Modal Interview Room:** Supports text-based interviews, voice interaction through browser speech APIs, and webcam picture-in-picture preview.
+
+4. **Evidence-Based Evaluation:** Candidate responses are evaluated against reference answers, retrieved knowledge, and structured assessment rubrics.
+
+5. **Personalized Learning:** Tracks topic mastery and generates recommendations based on interview performance.
 
 ---
 
 ## Key Features
 
-- **Conversational Technical Interviews**: Warm-up introduction turn followed by adaptive technical questions with source evidence references.
-- **Multi-Modal Interaction**: Text editor, browser SpeechRecognition + SpeechSynthesis (female English voice), and optional candidate webcam PiP.
-- **Coding Interview Workspace**: CodeMirror editor supporting Python, Java, and JavaScript with sandboxed execution (`python` via Docker when available, `javac`/`java` locally).
-- **Transparent Rubric Evaluation**: Semantic similarity scoring, concept coverage, misconception detection, and benchmark reference answers.
-- **5-Consecutive-Wrong-Answer Rule**: Prompts the candidate to continue practice or conclude the interview after 5 consecutive weak technical answers.
-- **Learner Mastery & Recommendations**: Tracks per-topic mastery (`LearnerMastery`) and generates post-interview study recommendations and downloadable PDF reports (`reportlab`).
-- **Admin & RBAC**: Role-based access control (`candidate`, `admin`), syllabus document upload/rebuild, and weak-topic analytics.
+### 1. Conversational Technical Interviews
+
+- Warm-up introduction followed by adaptive technical questions.
+- Subject-specific technical interviews.
+- Resume-based interview preparation.
+- Evidence-grounded reference material.
+- Dynamic interview difficulty adjustment.
+
+### 2. Multi-Modal Interaction
+
+- Text-based answer submission.
+- Voice interaction using browser SpeechRecognition and SpeechSynthesis APIs.
+- Female English browser text-to-speech voice where supported by the device.
+- Optional webcam preview with picture-in-picture functionality.
+- Automatic voice transcription.
+
+### 3. Coding Interview Workspace
+
+- Integrated CodeMirror code editor.
+- Python, Java, and JavaScript support.
+- Code execution and test-case evaluation.
+- Coding submission history.
+- Coding performance tracking.
+
+### 4. Transparent Rubric Evaluation
+
+Evaluates candidate responses through:
+
+- Semantic similarity scoring.
+- Concept coverage.
+- Misconception detection.
+- Reasoning assessment.
+- Communication quality.
+- Benchmark reference answers.
+
+### 5. Adaptive Interview Intelligence
+
+- Tracks candidate performance.
+- Adjusts question difficulty.
+- Identifies knowledge gaps.
+- Detects weak answer patterns.
+- Applies the five-consecutive-wrong-answer rule.
+- Allows candidates to continue practicing or conclude the interview.
+
+### 6. Learner Mastery and Recommendations
+
+- Tracks per-topic mastery using `LearnerMastery`.
+- Identifies weak technical areas.
+- Generates personalized study recommendations.
+- Provides post-interview performance reports.
+- Supports downloadable PDF interview reports.
+
+### 7. Admin Dashboard and RBAC
+
+- Role-based access control for candidates and administrators.
+- Syllabus document upload.
+- Knowledge-base management.
+- RAG index rebuilding.
+- Weak-topic analytics.
+- User and interview management.
+
+### 8. Email Authentication
+
+- Email verification through six-digit OTP.
+- Registration verification.
+- Welcome email after successful registration.
+- Password-reset verification.
+- Google Apps Script and GmailApp-based email delivery.
 
 ---
 
@@ -63,119 +181,329 @@ SmartInterview simulates realistic technical interviews across core Computer Sci
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.0+, SQLite |
-| **Agent Orchestration** | LangGraph (`StateGraph`) |
-| **RAG & Embeddings** | `sentence-transformers` (`all-MiniLM-L6-v2`, 384-dim, CPU), `faiss-cpu` (`IndexFlatIP`), `pymupdf`, `python-docx`, optional Tesseract OCR |
-| **Auth & Security** | `bcrypt` (12 rounds), `pyjwt` (HS256), OTP email verification via SMTP |
-| **Frontend** | React 18.3, Vite 5.4, Tailwind CSS 3.4, Lucide React, CodeMirror |
-| **Testing** | `pytest` (backend), `node --test` (frontend voice/media/state) |
+| Backend | Python 3.10+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.0+ |
+| Agent Orchestration | LangGraph, StateGraph |
+| RAG and Embeddings | Sentence Transformers, `all-MiniLM-L6-v2`, FAISS CPU |
+| Document Processing | PyMuPDF, python-docx, Tesseract OCR (optional) |
+| Authentication | bcrypt, PyJWT, HS256, JWT authentication |
+| Email Delivery | Google Apps Script, GmailApp |
+| Frontend | React 18.3, Vite 5.4, Tailwind CSS 3.4 |
+| UI Components | Lucide React, CodeMirror |
+| Voice and Media | Web Speech API, SpeechRecognition, SpeechSynthesis, WebRTC browser media APIs |
+| Database | SQLAlchemy, SQLite (local development configuration) |
+| Testing | pytest, Node.js test runner |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Railway |
+| API Documentation | FastAPI Swagger UI, ReDoc |
 
 ---
 
 ## System Architecture Overview
 
+SmartInterview follows a modular frontend-backend architecture with an agentic interview workflow and subject-isolated knowledge retrieval.
+
+### Production Architecture
+
 ```mermaid
 flowchart LR
-    UI["React + Vite Frontend\n(localhost:5173)"] -->|REST / JSON + JWT| API["FastAPI Backend\n(127.0.0.1:8000)"]
-    API --> Routers["Routers\n(auth, interview, coding, rag, admin, ...)"]
-    Routers --> Agents["LangGraph 6-Agent Workflow"]
-    Routers --> Services["Domain Services\n(evaluation, adaptive, code_exec, email)"]
-    Agents --> RAG["Subject-Isolated FAISS + all-MiniLM-L6-v2"]
-    Services --> DB[("SQLite Database\n(smartinterview.db)")]
-    RAG --> KB["knowledge_base/ & data/faiss_indices/"]
+    User["Candidate / Admin"]
+    UI["React + Vite Frontend<br/>Vercel"]
+    API["FastAPI Backend<br/>Railway"]
+    Auth["Authentication<br/>JWT + OTP"]
+    Routers["API Routers<br/>Auth, Interview, Coding, RAG, Admin"]
+    Agents["LangGraph<br/>6-Agent Workflow"]
+    Services["Domain Services<br/>Evaluation, Adaptive, Coding"]
+    RAG["FAISS + MiniLM<br/>Knowledge Retrieval"]
+    DB[("Database<br/>SQLAlchemy")]
+    KB["Knowledge Base<br/>Subject Documents"]
+    Email["Google Apps Script<br/>GmailApp"]
+
+    User --> UI
+    UI -->|REST API / JSON / JWT| API
+    API --> Auth
+    API --> Routers
+    Routers --> Agents
+    Routers --> Services
+    Agents --> RAG
+    Services --> DB
+    RAG --> KB
+    Auth --> Email
+```
+
+### Local Development Architecture
+
+```mermaid
+flowchart LR
+    UI["React + Vite<br/>localhost:5173"]
+    API["FastAPI<br/>127.0.0.1:8000"]
+    Agents["LangGraph Agents"]
+    RAG["FAISS Knowledge Retrieval"]
+    DB[("SQLite Database")]
+
+    UI --> API
+    API --> Agents
+    API --> RAG
+    API --> DB
 ```
 
 ---
 
-## AI & RAG Pipeline
+## AI and RAG Pipeline
 
-1. **Ingestion & Chunking**: Documents (`.pdf`, `.docx`, `.txt`, `.md`) are extracted (with Tesseract OCR fallback for scanned PDFs) and split into overlapping chunks (`app/rag/chunker.py`).
-2. **Embedding**: Chunks are embedded locally on CPU using the pretrained **`all-MiniLM-L6-v2`** model (384-dimensional L2-normalized float32 vectors). *The model is used pretrained, not fine-tuned.*
-3. **Subject-Isolated Indexing**: Vectors are stored per subject in FAISS `IndexFlatIP` indices for exact cosine similarity search.
-4. **Evidence-Grounded Retrieval**: Questions and reference answers are grounded in retrieved chunks above `RAG_MIN_RELEVANCE_SCORE` (default `0.20`). External LLMs (`LLM_PROVIDER`) are optional and **not** required by default.
+SmartInterview uses a Retrieval-Augmented Generation (RAG) pipeline to retrieve relevant technical knowledge and ground interview questions and evaluations in reference material.
+
+### 1. Document Ingestion and Chunking
+
+Supported document formats:
+
+- PDF
+- DOCX
+- TXT
+- Markdown
+
+Documents are extracted and split into overlapping chunks using the document-processing pipeline in `app/rag/chunker.py`.
+
+Optional Tesseract OCR supports scanned PDF documents.
+
+### 2. Embedding Generation
+
+- Uses pretrained `all-MiniLM-L6-v2`.
+- Produces 384-dimensional embeddings.
+- Runs locally on CPU.
+- Uses L2-normalized float32 vectors.
+- The pretrained model is used without fine-tuning.
+
+### 3. Subject-Isolated Indexing
+
+- Maintains separate knowledge indices for individual subjects.
+- Uses FAISS `IndexFlatIP`.
+- Enables efficient similarity-based retrieval.
+- Prevents unnecessary mixing of unrelated subject knowledge.
+
+### 4. Evidence-Grounded Retrieval
+
+- Retrieves relevant knowledge chunks.
+- Uses `RAG_MIN_RELEVANCE_SCORE` to control relevance filtering.
+- Supplies retrieved evidence to the interview and evaluation workflow.
+- Supports optional external LLM configurations through `LLM_PROVIDER`.
+
+External generative LLM inference is not required by default.
 
 ---
 
 ## Adaptive Interview Workflow
 
-1. **Profile Agent** loads candidate profile, resume analysis, and baseline directives.
-2. **Knowledge Agent** retrieves subject-isolated RAG chunks.
-3. **Question Agent** formulates an adaptive question (or warm-up intro).
-4. **Evaluation Agent** scores the candidate's answer against the reference snapshot and rubric.
-5. **Learner Agent** updates per-topic mastery scores.
-6. **Adaptive Orchestrator Agent** adjusts difficulty, checks the 5-consecutive-wrong-answer rule, and triggers recommendations upon completion.
+SmartInterview uses a 6-agent LangGraph workflow.
+
+### Agent Responsibilities
+
+1. **Profile Agent:** Loads candidate information, resume analysis, and baseline interview directives.
+
+2. **Knowledge Agent:** Retrieves relevant subject-specific information from FAISS indices.
+
+3. **Question Agent:** Generates appropriate interview questions based on the candidate's profile and knowledge context.
+
+4. **Evaluation Agent:** Evaluates candidate responses against reference answers and structured rubrics.
+
+5. **Learner Agent:** Updates topic-level mastery scores and tracks candidate learning progress.
+
+6. **Adaptive Orchestrator Agent:** Coordinates the workflow, adjusts question difficulty, checks consecutive weak-answer patterns, and triggers recommendations.
+
+### Adaptive Interview Cycle
+
+```mermaid
+flowchart TD
+    A["Candidate Profile"] --> B["Knowledge Retrieval"]
+    B --> C["Question Generation"]
+    C --> D["Candidate Answer"]
+    D --> E["Rubric-Based Evaluation"]
+    E --> F["Learner Mastery Update"]
+    F --> G{"Five Consecutive Weak Answers?"}
+    G -->|Yes| H["Offer Interview Conclusion"]
+    G -->|No| I["Adjust Difficulty"]
+    I --> C
+    H --> J["Interview Report and Recommendations"]
+```
 
 ---
 
 ## Quick Start (Windows)
 
+### Prerequisites
+
+Install the following:
+
+- Python 3.10 or higher.
+- Node.js and npm.
+- Git.
+- A code editor such as Visual Studio Code.
+
 ### Easiest Method
-Double-click `start.bat` in the project root. It launches:
-- **FastAPI Backend** on `http://127.0.0.1:8000`
-- **Vite React Frontend** on `http://localhost:5173`
-- Opens `http://localhost:5173/` in your default browser.
+
+Double-click `start.bat` in the project root.
+
+It launches:
+
+- FastAPI backend on `http://127.0.0.1:8000`.
+- React frontend on `http://localhost:5173`.
+- Opens the frontend in your default browser.
 
 ### Manual Terminal Startup
-```powershell
-# Terminal 1: Backend
-.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app --reload-include main.py
 
-# Terminal 2: Frontend
+**Terminal 1 – Backend**
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app --reload-include main.py
+```
+
+**Terminal 2 – Frontend**
+
+```powershell
 cd frontend
+npm install
 npm run dev
 ```
 
-See [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) for full prerequisite and troubleshooting steps.
+Open:
+
+```text
+http://localhost:5173/
+```
+
+For complete installation instructions, see [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 
 ---
 
 ## Environment Configuration
 
-Copy `.env.example` to `.env` and configure as needed:
-- `SECRET_KEY`: JWT signing key (auto-generated to `.secret_key` in dev if omitted).
-- `ACCESS_TOKEN_EXPIRE_MINUTES`: Token lifetime (default `1440`).
-- `DATABASE_URL`: Defaults to `sqlite:///./smartinterview.db`.
-- `RAG_MIN_RELEVANCE_SCORE`: Minimum cosine similarity for retrieved chunks (default `0.20`).
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_TLS`: Required for welcome and password-reset emails.
-- `LLM_PROVIDER`: Defaults to `local` (no external LLM required).
+Create a local `.env` file using `.env.example` as a reference.
+
+Configure the required variables according to your development environment.
+
+### Application Configuration
+
+| Variable | Description |
+| :--- | :--- |
+| `SECRET_KEY` | JWT signing key |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Authentication token lifetime |
+| `DATABASE_URL` | Database connection string |
+| `FRONTEND_URL` | Frontend application URL |
+| `RAG_MIN_RELEVANCE_SCORE` | Minimum retrieval similarity threshold |
+| `LLM_PROVIDER` | Optional LLM provider configuration |
+
+### Email Configuration
+
+| Variable | Description |
+| :--- | :--- |
+| `GMAIL_SCRIPT_URL` | Google Apps Script Web App endpoint |
+| `GMAIL_SCRIPT_SECRET` | Secret used to authenticate email requests |
+
+Email delivery is implemented through Google Apps Script using GmailApp.
+
+**Security:** Never commit `.env`, passwords, JWT secrets, Gmail credentials, or `GMAIL_SCRIPT_SECRET` to GitHub.
+
+For production deployment, configure environment variables through the hosting platform's secure variable settings.
 
 ---
 
-## URLs & Integrated Mode
+## URLs and Deployment
 
-- **Frontend (Vite Dev Server)**: `http://localhost:5173/`
-- **Backend API**: `http://127.0.0.1:8000`
-- **Swagger UI**: `http://127.0.0.1:8000/docs`
-- **ReDoc**: `http://127.0.0.1:8000/redoc`
-- **Integrated Mode (Production Build served by FastAPI)**: `http://127.0.0.1:8000/` or `http://127.0.0.1:8000/ui`
+SmartInterview is deployed using Vercel and Railway.
+
+### Production Environment
+
+| Service | URL |
+| :--- | :--- |
+| Live Frontend | https://smart-interview-two.vercel.app/ |
+| Backend API | https://smartinterview-production-dbf3a5f4.up.railway.app/ |
+| Swagger Documentation | https://smartinterview-production-dbf3a5f4.up.railway.app/docs |
+| ReDoc Documentation | https://smartinterview-production-dbf3a5f4.up.railway.app/redoc |
+
+### Local Development Environment
+
+| Service | Local URL |
+| :--- | :--- |
+| Frontend | http://localhost:5173/ |
+| Backend API | http://127.0.0.1:8000/ |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+
+### Deployment Platforms
+
+- **Frontend:** Deployed using Vercel.
+- **Backend:** Deployed using Railway.
+- **Email Service:** Google Apps Script with GmailApp.
+- **API Documentation:** Automatically generated through FastAPI.
 
 ---
 
-## Database & Testing
+## Database and Testing
 
-- **Database**: SQLite (`smartinterview.db`) managed via SQLAlchemy 2.0+. See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md).
-- **Backend Tests**: `.\venv\Scripts\python.exe -m pytest`
-- **Frontend Voice/Media/State Tests**: `cd frontend && npm run test:voice`
-- **Frontend Production Build**: `cd frontend && npm run build`
+### Database
 
-See [docs/TESTING.md](docs/TESTING.md) for detailed test instructions.
+SmartInterview uses SQLAlchemy 2.0+ for database operations.
+
+The local development configuration uses SQLite.
+
+See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for database models and Entity-Relationship details.
+
+### Backend Tests
+
+Run:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest
+```
+
+### Frontend Voice, Media, and State Tests
+
+Run:
+
+```powershell
+cd frontend
+npm run test:voice
+```
+
+### Frontend Production Build
+
+Run:
+
+```powershell
+cd frontend
+npm run build
+```
+
+For detailed testing instructions, see [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
 ## Security Considerations
 
-- Passwords hashed with `bcrypt` (12 rounds).
-- Stateless JWT authentication (`HS256`) via `pyjwt`.
-- Document upload size, page count, and extension validation.
-- Sandboxed code execution restrictions. See [docs/SECURITY.md](docs/SECURITY.md).
+SmartInterview incorporates the following security measures:
+
+- Password hashing using bcrypt.
+- Stateless JWT authentication using HS256.
+- Role-based access control for candidates and administrators.
+- Email verification through time-limited OTP codes.
+- Password-reset verification.
+- Document upload size, page-count, and extension validation.
+- Restricted code-execution capabilities.
+- Environment-based configuration for sensitive values.
+- Protected email-service requests using a shared secret.
+
+See [docs/SECURITY.md](docs/SECURITY.md) for additional security details.
 
 ---
 
-## Known Limitations & Future Enhancements
+## Known Limitations and Future Enhancements
 
-- Default question generation and evaluation are deterministic/rubric-driven without generative LLM inference unless an optional external LLM is configured.
-- Java/JavaScript code execution in the coding module has local runtime dependencies.
-- See [docs/FUTURE_ENHANCEMENTS.md](docs/FUTURE_ENHANCEMENTS.md) for planned improvements.
+- Default question generation and evaluation are deterministic and rubric-driven without generative LLM inference unless an optional external LLM is configured.
+- Java and JavaScript code execution depends on the availability of the required runtimes.
+- Browser speech recognition and speech synthesis depend on browser and device support.
+- Webcam functionality requires browser camera permissions.
+- Further improvements can include expanded coding evaluation, richer analytics, and additional adaptive learning capabilities.
+
+See [docs/FUTURE_ENHANCEMENTS.md](docs/FUTURE_ENHANCEMENTS.md) for the planned roadmap.
 
 ---
 
@@ -184,13 +512,26 @@ See [docs/TESTING.md](docs/TESTING.md) for detailed test instructions.
 | Document | Description |
 | :--- | :--- |
 | [Project Overview](docs/PROJECT_OVERVIEW.md) | Goals, problem statement, scope, and capabilities |
-| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | High-level architecture, frontend/backend layers, Mermaid diagrams |
-| [Installation Guide](docs/INSTALLATION_GUIDE.md) | Step-by-step Windows PowerShell setup, OCR, and troubleshooting |
-| [User Guide](docs/USER_GUIDE.md) | Walkthrough for candidates and admins |
-| [API Documentation](docs/API_DOCUMENTATION.md) | Complete FastAPI router and endpoint reference |
+| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | High-level architecture, frontend/backend layers, and Mermaid diagrams |
+| [Installation Guide](docs/INSTALLATION_GUIDE.md) | Windows PowerShell setup, OCR, and troubleshooting |
+| [User Guide](docs/USER_GUIDE.md) | Candidate and administrator walkthrough |
+| [API Documentation](docs/API_DOCUMENTATION.md) | FastAPI routers and endpoint reference |
 | [Database Design](docs/DATABASE_DESIGN.md) | SQLAlchemy models and Entity-Relationship diagram |
-| [AI & RAG Pipeline](docs/AI_AND_RAG_PIPELINE.md) | Chunking, `all-MiniLM-L6-v2`, FAISS indexing, and retrieval |
+| [AI and RAG Pipeline](docs/AI_AND_RAG_PIPELINE.md) | Chunking, embeddings, FAISS indexing, and retrieval |
 | [Adaptive Interview Engine](docs/ADAPTIVE_INTERVIEW_ENGINE.md) | 6-agent LangGraph orchestration, scoring, and mastery updates |
-| [Testing Guide](docs/TESTING.md) | Backend `pytest` and frontend `node --test` instructions |
-| [Security](docs/SECURITY.md) | Auth, JWT, upload validation, and code-execution sandboxing |
-| [Future Enhancements](docs/FUTURE_ENHANCEMENTS.md) | Planned roadmap vs. implemented features |
+| [Testing Guide](docs/TESTING.md) | Backend pytest and frontend testing instructions |
+| [Security](docs/SECURITY.md) | Authentication, JWT, upload validation, and code-execution security |
+| [Future Enhancements](docs/FUTURE_ENHANCEMENTS.md) | Planned roadmap and improvements |
+
+---
+
+## Project Links
+
+- **Live Application:** https://smart-interview-two.vercel.app/
+- **GitHub Repository:** https://github.com/anushkabhandari47-cpu/SmartInterview
+- **Backend API:** https://smartinterview-production-dbf3a5f4.up.railway.app/
+- **Swagger API Documentation:** https://smartinterview-production-dbf3a5f4.up.railway.app/docs
+
+---
+
+**SmartInterview – Making Technical Interview Preparation Intelligent, Adaptive, and Accessible.**
