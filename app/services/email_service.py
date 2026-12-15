@@ -1,144 +1,84 @@
-import smtplib
-import ssl
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import os
 import logging
+import httpx
 from typing import Optional
 
-from app.core.config import (
-    SMTP_HOST,
-    SMTP_PORT,
-    SMTP_USER,
-    SMTP_PASSWORD,
-    SMTP_FROM_EMAIL,
-    SMTP_TLS,
-    FRONTEND_URL,
-)
+from app.core.config import FRONTEND_URL
 
 logger = logging.getLogger("smartinterview.email")
-
 
 class EmailService:
     """
     Email notification service for SmartInterview.
-    Uses environment-variable-based SMTP configuration.
-    Supports real SMTP delivery and developer console preview when SMTP is unconfigured.
+    Uses Google Apps Script and GmailApp for email delivery.
+    Requires GMAIL_SCRIPT_URL and GMAIL_SCRIPT_SECRET environment variables.
     """
 
     @staticmethod
     def is_configured() -> bool:
-        return bool(SMTP_HOST and SMTP_FROM_EMAIL and (bool(SMTP_USER) == bool(SMTP_PASSWORD)))
+        return bool(
+            os.getenv("GMAIL_SCRIPT_URL")
+            and os.getenv("GMAIL_SCRIPT_SECRET")
+        )
 
     @staticmethod
-    def _send_email(to_email: str, subject: str, text_content: str, html_content: Optional[str] = None) -> bool:
-        if not EmailService.is_configured():
-            logger.info(
-                "\n============================================================\n"
-                "[DEV MODE / LOCAL EMAIL SIMULATION]\n"
-                "To: %s\n"
-                "Subject: %s\n"
-                "------------------------------------------------------------\n"
-                "%s\n"
-                "============================================================\n",
-                to_email,
-                subject,
-                text_content,
-            )
-            safe_subject = subject.encode("ascii", errors="replace").decode("ascii")
-            safe_text = text_content.encode("ascii", errors="replace").decode("ascii")
-            print(
-                f"\n[EMAIL DISPATCH - LOCAL DEV MODE] To: {to_email} | Subject: {safe_subject}\n"
-                f"------------------------------------------------------------\n"
-                f"{safe_text}\n"
-                f"------------------------------------------------------------\n"
-            )
+    def _send_email(
+        to_email: str,
+        subject: str,
+        text_content: str,
+        html_content: Optional[str] = None
+    ) -> bool:
+        url = os.getenv("GMAIL_SCRIPT_URL", "").strip()
+        secret = os.getenv("GMAIL_SCRIPT_SECRET", "")
+
+        if not url or not secret:
+            logger.error("Gmail Apps Script configuration is missing.")
             return False
 
         try:
-            from email.header import Header
-            from email.utils import formataddr
-
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = Header(subject, "utf-8").encode()
-            from_addr = (SMTP_FROM_EMAIL or "noreply@smartinterview.ai").strip()
-            msg["From"] = formataddr((str(Header("SmartInterview Team", "utf-8")), from_addr))
-            msg["To"] = to_email.strip()
-
-            safe_text_content = text_content.encode("ascii", errors="replace").decode("ascii")
-            part1 = MIMEText(safe_text_content, "plain", "ascii")
-            msg.attach(part1)
-
-            if html_content:
-                safe_html_content = html_content.encode("ascii", errors="replace").decode("ascii")
-                part2 = MIMEText(safe_html_content, "html", "ascii")
-                msg.attach(part2)
-
-            password = (SMTP_PASSWORD or "").strip()
-            if "gmail.com" in SMTP_HOST.lower() and password:
-                password = password.replace(" ", "")
-
-            if SMTP_PORT == 465:
-                connection = smtplib.SMTP_SSL(
-                    SMTP_HOST, SMTP_PORT, timeout=15, context=ssl.create_default_context()
-                )
-            else:
-                connection = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15)
-
-            with connection as server:
-                if SMTP_TLS and SMTP_PORT != 465:
-                    server.starttls(context=ssl.create_default_context())
-                if SMTP_USER:
-                    server.login(SMTP_USER.strip(), password)
-                server.sendmail(msg["From"], [to_email.strip()], msg.as_string())
-            logger.info("Successfully dispatched email via SMTP to %s", to_email)
-            return True
-        except Exception as e:
-            logger.error("Failed to send email via SMTP: %s", e)
-            safe_sub = subject.encode("ascii", errors="replace").decode("ascii")
-            safe_txt = text_content.encode("ascii", errors="replace").decode("ascii")
-            print(
-                f"\n[EMAIL DISPATCH - LOCAL CONSOLE LOG] To: {to_email} | Subject: {safe_sub}\n"
-                f"------------------------------------------------------------\n"
-                f"{safe_txt}\n"
-                f"------------------------------------------------------------\n"
+            response = httpx.post(
+                url,
+                json={
+                    "secret": secret,
+                    "to": to_email.strip(),
+                    "subject": subject,
+                    "text": text_content,
+                },
+                timeout=30.0,
+                follow_redirects=True,
             )
+            response.raise_for_status()
+            result = response.json()
+
+            if result.get("success") is True:
+                logger.info("Email successfully sent to %s", to_email)
+                return True
+
+            logger.error("Gmail Apps Script reported delivery failure.")
+            return False
+
+        except Exception as exc:
+            logger.error("Email delivery failed (%s).", type(exc).__name__)
             return False
 
     @staticmethod
     def send_registration_code(to_email: str, name: str, code: str) -> bool:
-        """Send a 6-digit verification code to confirm a new candidate registration."""
-        subject = "SmartInterview — Email Verification Code"
+        """Send a 6-digit registration verification code."""
+        subject = "SmartInterview - Verify Your Email"
+
         text_content = (
             f"Hi {name},\n\n"
-            f"Thank you for registering with SmartInterview!\n\n"
+            "Thank you for registering with SmartInterview!\n\n"
             f"Your 6-digit verification code is: {code}\n\n"
-            "This code is valid for 10 minutes. Please enter it on the registration screen "
-            "to verify your email address and activate your account.\n\n"
-            "If you did not request this registration, please disregard this email.\n\n"
-            "Warm regards,\n"
+            "This code expires in 10 minutes.\n\n"
+            "If you did not request this registration, please ignore this email.\n\n"
+            "Best regards,\n"
             "The SmartInterview Team"
         )
-        html_content = f"""
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
-            <div style="text-align: center; margin-bottom: 24px;">
-                <h1 style="color: #0284c7; font-size: 24px; margin: 0;">SmartInterview</h1>
-                <p style="color: #64748b; font-size: 14px; margin-top: 4px;">AI-Powered Adaptive Technical Interview System</p>
-            </div>
-            <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 10px; padding: 24px; text-align: center; margin-bottom: 24px;">
-                <h2 style="color: #0369a1; font-size: 20px; margin-top: 0;">Verify Your Email Address</h2>
-                <p style="color: #334155; font-size: 15px; line-height: 1.5;">Hi <strong>{name}</strong>, thank you for joining us! Please use the verification code below to complete your registration:</p>
-                <div style="display: inline-block; background-color: #ffffff; border: 2px dashed #0284c7; border-radius: 8px; padding: 12px 28px; margin: 16px 0;">
-                    <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0284c7; font-family: monospace;">{code}</span>
-                </div>
-                <p style="font-size: 13px; color: #64748b; margin: 0;">⏱️ This code will expire in <strong>10 minutes</strong>.</p>
-            </div>
-            <p style="font-size: 13px; color: #94a3b8; text-align: center; margin-top: 24px;">If you didn't create an account with SmartInterview, you can safely ignore this email.</p>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-            <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">© 2026 SmartInterview. All rights reserved.</p>
-        </div>
-        """
-        return EmailService._send_email(to_email, subject, text_content, html_content)
 
+        return EmailService._send_email(
+            to_email, subject, text_content
+        )
     @staticmethod
     def send_welcome_email(to_email: str, name: str) -> bool:
         """Send a warm, welcoming email from SmartInterview Team once the user account is verified."""

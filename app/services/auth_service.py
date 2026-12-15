@@ -25,10 +25,12 @@ class AuthService:
     def get_user_by_id(db: Session, user_id: int) -> Optional[User]:
         return db.query(User).filter(User.id == user_id).first()
 
+
     @staticmethod
     def request_registration_code(db: Session, user_in: UserRegister) -> None:
         """Stage a registration and send a 6-digit email verification code."""
         clean_email = user_in.email.lower().strip()
+
         existing = AuthService.get_user_by_email(db, clean_email)
         if existing:
             raise HTTPException(
@@ -39,7 +41,10 @@ class AuthService:
         code = f"{secrets.randbelow(1_000_000):06d}"
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
-        pending = db.query(PendingRegistration).filter(PendingRegistration.email == clean_email).first()
+        pending = db.query(PendingRegistration).filter(
+            PendingRegistration.email == clean_email
+        ).first()
+
         if pending:
             pending.name = user_in.name.strip()
             pending.hashed_password = hash_password(user_in.password)
@@ -56,43 +61,28 @@ class AuthService:
                 expires_at=expires_at,
             )
             db.add(pending)
+
         try:
             db.commit()
-        except sqlalchemy.exc.IntegrityError as exc:
+        except sqlalchemy.exc.IntegrityError:
             db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="A registration request is already pending for this email."
             )
 
-        EmailService.send_registration_code(clean_email, user_in.name.strip(), code)
+        sent = EmailService.send_registration_code(
+            clean_email, user_in.name.strip(), code
+        )
 
-    @staticmethod
-    def resend_registration_code(db: Session, email: str) -> None:
-        """Resend a new verification code for a pending registration."""
-        clean_email = email.lower().strip()
-        pending = db.query(PendingRegistration).filter(PendingRegistration.email == clean_email).first()
-        if not pending:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No pending registration found for this email. Please register again."
-            )
-
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        pending.verification_code = hash_password(code)
-        pending.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-        try:
+        if not sent:
+            db.delete(pending)
             db.commit()
-        except sqlalchemy.exc.IntegrityError as exc:
-            db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A registration request is already pending for this email."
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Could not send the verification email. Please try again later."
             )
 
-        EmailService.send_registration_code(clean_email, pending.name, code)
 
     @staticmethod
     def confirm_registration(db: Session, email: str, code: str) -> User:
@@ -122,12 +112,13 @@ class AuthService:
                 detail="Invalid verification code. Please check your email and enter the 6-digit code."
             )
 
+
         # Check again if user already exists
         existing = AuthService.get_user_by_email(db, clean_email)
         if existing:
             db.delete(pending)
             db.commit()
-        raise HTTPException(
+            raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Email is already registered. Please sign in."
             )
@@ -163,32 +154,31 @@ class AuthService:
         )
         db.add(profile)
 
-        # Delete pending registration entry
+        # Delete pending registration entry and save candidate profile
         db.delete(pending)
-        db_user.welcome_email_sent = True
+        db.commit()
+
+        # Send welcome email and record actual delivery status
         try:
+            db_user.welcome_email_sent = EmailService.send_welcome_email(
+                db_user.email, db_user.name
+            )
             db.commit()
-        except sqlalchemy.exc.IntegrityError as exc:
+        except Exception as e:
             db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A registration request is already pending for this email."
+            logger.warning(
+                "Could not send welcome email: %s", type(e).__name__
             )
 
-        # Send sweet welcoming email to user's registered inbox asynchronously
-        try:
-            EmailService.send_welcome_email_async(db_user.email, db_user.name)
-        except Exception as e:
-            logger.warning("Could not dispatch welcome email: %s", e)
-
         return db_user
+
 
     @staticmethod
     def register_user(db: Session, user_in: UserRegister) -> User:
         """Direct registration (backward compatibility for test scripts / direct API)."""
         clean_email = user_in.email.lower().strip()
         existing = AuthService.get_user_by_email(db, clean_email)
+
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -196,26 +186,28 @@ class AuthService:
             )
 
         hashed = hash_password(user_in.password)
+
         db_user = User(
             name=user_in.name.strip(),
             email=clean_email,
             hashed_password=hashed,
             role=user_in.role or "candidate",
-            welcome_email_sent=True,
+            welcome_email_sent=False,
         )
+
         db.add(db_user)
+
         try:
             db.commit()
-        except sqlalchemy.exc.IntegrityError as exc:
+        except sqlalchemy.exc.IntegrityError:
             db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A registration request is already pending for this email."
+                detail="Could not create the user account."
             )
+
         db.refresh(db_user)
 
-        # Create linked candidate profile
         profile = CandidateProfile(
             user_id=db_user.id,
             full_name=db_user.name,
@@ -224,24 +216,31 @@ class AuthService:
             experience_years=0.0,
             resume_status="not_uploaded"
         )
+
         db.add(profile)
+
         try:
             db.commit()
-        except sqlalchemy.exc.IntegrityError as exc:
+        except sqlalchemy.exc.IntegrityError:
             db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A registration request is already pending for this email."
+                detail="Could not create the candidate profile."
             )
 
-        # Dispatch welcome email asynchronously
         try:
-            EmailService.send_welcome_email_async(db_user.email, db_user.name)
+            db_user.welcome_email_sent = EmailService.send_welcome_email(
+                db_user.email, db_user.name
+            )
+            db.commit()
         except Exception as e:
-            logger.warning("Could not dispatch welcome email: %s", e)
+            db.rollback()
+            logger.warning(
+                "Could not send welcome email: %s", type(e).__name__
+            )
 
         return db_user
+
 
     @staticmethod
     def authenticate_user(db: Session, email: str, password: str) -> User:
@@ -257,11 +256,12 @@ class AuthService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Incorrect password. Please try again or reset your password."
             )
-        
-        # Ensure welcome email is delivered upon first login if not yet sent
+
+        # Retry welcome email if previous delivery failed
         if not getattr(user, "welcome_email_sent", False):
-            EmailService.send_welcome_email(user.email, user.name)
-            user.welcome_email_sent = True
+            user.welcome_email_sent = EmailService.send_welcome_email(
+                user.email, user.name
+            )
         try:
             db.commit()
         except sqlalchemy.exc.IntegrityError as exc:
@@ -303,7 +303,7 @@ class AuthService:
             AuthService._clear_password_reset(db, user)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Failed to deliver password reset email. Please configure SMTP correctly.",
+                detail="Could not send the password reset email. Please try again later.",
             )
 
     @staticmethod
@@ -414,7 +414,7 @@ class AuthService:
             db.refresh(user)
             logger.info("Updated existing user %s to admin role.", clean_email)
             return user
-        
+
         admin_user = User(
             name=name.strip(),
             email=clean_email,
@@ -450,11 +450,11 @@ class AuthService:
                 db.commit()
             except sqlalchemy.exc.IntegrityError as exc:
                 db.rollback()
-            logger.warning("IntegrityError during registration request: %s", exc)
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A registration request is already pending for this email."
-            )
+                logger.warning("Could not create admin profile: %s", exc)
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Could not create the admin profile due to a database error."
+                )
         logger.info("Created new admin user %s.", clean_email)
         return admin_user
 
